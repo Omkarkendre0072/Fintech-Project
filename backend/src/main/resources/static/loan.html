@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Apply for Loan - NeoBank</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link rel="stylesheet" href="css/styles.css">
+    <style>
+        .loan-wrap { max-width: 800px; margin: 0 auto; display: grid; gap: 2rem; }
+
+        .cibil-card {
+            background: linear-gradient(135deg, var(--surface-dark), var(--bg-dark));
+            border: 1px solid var(--primary-color);
+            border-radius: 16px; padding: 2rem;
+            display: flex; justify-content: space-between; align-items: center;
+            box-shadow: 0 10px 30px rgba(99, 102, 241, 0.15);
+        }
+        .cibil-info { flex: 1; }
+        .cibil-score {
+            width: 120px; height: 120px; border-radius: 50%;
+            border: 8px solid var(--primary-color);
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            font-size: 2rem; font-weight: 800; color: white;
+            box-shadow: 0 0 20px rgba(99,102,241,0.4);
+            margin-left: 2rem;
+        }
+
+        .form-card { background: var(--surface-dark); border:1px solid var(--surface-border); border-radius:18px; padding:2rem; }
+        .form-card h3 { font-size:1.25rem; font-weight:700; margin-bottom:1.5rem; display:flex; align-items:center; gap:.5rem; }
+
+        .calc-box {
+            background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.3);
+            border-radius: 12px; padding: 1.5rem; margin-top: 1.5rem; display: none;
+        }
+        .calc-row { display: flex; justify-content: space-between; margin-bottom: 0.5rem; font-size: 0.95rem; }
+        .calc-row.total { font-weight: 700; font-size: 1.1rem; border-top: 1px solid rgba(255,255,255,0.1); padding-top: 0.5rem; margin-top: 0.5rem; color: var(--success); }
+
+        .amount-big-wrap { position:relative; margin-bottom:1.5rem; }
+        .amount-prefix { position:absolute; left:1rem; top:50%; transform:translateY(-50%); font-size:1.5rem; font-weight:700; color:var(--primary-color); }
+        .amount-big { padding-left:2.8rem !important; font-size:1.5rem !important; font-weight:700 !important; height:64px; }
+        
+        .slider { -webkit-appearance: none; width: 100%; height: 8px; border-radius: 4px; background: var(--surface-border); outline: none; margin-top: 10px; }
+        .slider::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 20px; height: 20px; border-radius: 50%; background: var(--primary-color); cursor: pointer; }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header"><i data-lucide="zap"></i> NeoBank</div>
+            <ul class="nav-links">
+                <li><a href="dashboard.html"><i data-lucide="layout-dashboard"></i> Dashboard</a></li>
+                <li><a href="accounts.html"><i data-lucide="wallet"></i> Accounts</a></li>
+                <li><a href="cards.html"><i data-lucide="credit-card"></i> Cards</a></li>
+                <li><a href="loan.html" class="active"><i data-lucide="briefcase"></i> Loans</a></li>
+                <li><a href="payments.html"><i data-lucide="send"></i> Payments</a></li>
+                <li><a href="credit.html"><i data-lucide="arrow-down-circle"></i> Credit Money</a></li>
+                <li><a href="debit.html"><i data-lucide="arrow-up-circle"></i> Debit Money</a></li>
+                <li><a href="profile.html"><i data-lucide="user"></i> Profile</a></li>
+                <li style="margin-top:2rem;"><a href="#" onclick="logout()"><i data-lucide="log-out"></i> Logout</a></li>
+            </ul>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <header class="top-header">
+                <button class="menu-toggle" id="menu-toggle"><i data-lucide="menu"></i></button>
+                <h1 class="page-title fade-in">Loan Application</h1>
+                <div class="user-quick-profile fade-in">
+                    <span id="header-welcome">Hello, User</span>
+                    <div class="avatar" id="header-avatar">U</div>
+                </div>
+            </header>
+
+            <div class="loan-wrap fade-in">
+                <!-- CIBIL Checker -->
+                <div class="cibil-card">
+                    <div class="cibil-info">
+                        <h2 style="margin-bottom: 0.5rem;"><i data-lucide="shield-check" style="color: var(--primary-color); vertical-align: middle;"></i> CIBIL Score Checker</h2>
+                        <p class="text-muted" style="margin-bottom: 1.5rem; font-size: 0.9rem;">Check your credit score instantly without affecting it. A higher score guarantees lower interest rates!</p>
+                        <button class="btn btn-secondary" id="check-cibil-btn" onclick="checkCibil()">Fetch My CIBIL Score</button>
+                        <div id="cibil-msg" style="display:none; color: var(--success); font-weight: 600; margin-top: 1rem;">&#10003; Score Fetched Successfully! You are eligible for prime rates.</div>
+                    </div>
+                    <div class="cibil-score" id="cibil-circle">
+                        <span style="font-size: 0.7rem; color: var(--text-muted); font-weight: 500;">SCORE</span>
+                        <span id="cibil-value">---</span>
+                    </div>
+                </div>
+
+                <!-- Loan Application Form -->
+                <div class="form-card">
+                    <h3><i data-lucide="banknote"></i> Apply for Instant Loan</h3>
+                    <form id="loan-form" onsubmit="event.preventDefault(); applyLoan();">
+                        
+                        <div class="form-group">
+                            <label>Loan Amount Needed (₹)</label>
+                            <div class="amount-big-wrap">
+                                <span class="amount-prefix">₹</span>
+                                <input type="number" id="loan-amt" class="form-control amount-big" placeholder="0" min="1000" max="5000000" oninput="calcInterest()" required>
+                            </div>
+                        </div>
+
+                        <div class="form-group" style="margin-bottom: 2rem;">
+                            <label style="display:flex; justify-content:space-between;">
+                                <span>Tenure in Months</span>
+                                <span id="tenure-label" style="font-weight: 700; color: var(--primary-color);">12 Months</span>
+                            </label>
+                            <input type="range" id="loan-tenure" class="slider" min="3" max="60" value="12" oninput="updateTenure(); calcInterest();">
+                        </div>
+
+                        <div class="form-group">
+                            <label>Select Loan Type</label>
+                            <select class="form-control" id="loan-type" onchange="calcInterest()">
+                                <option value="personal">Personal Loan (10.5% p.a)</option>
+                                <option value="home">Home Loan (8.5% p.a)</option>
+                                <option value="auto">Auto Loan (9.2% p.a)</option>
+                                <option value="education">Education Loan (7.8% p.a)</option>
+                            </select>
+                        </div>
+
+                        <!-- Dynamic Calculator box -->
+                        <div class="calc-box" id="calc-box">
+                            <div class="calc-row"><span>Principal Amount:</span> <span id="calc-principal">₹0</span></div>
+                            <div class="calc-row"><span>Interest Rate:</span> <span id="calc-rate">10.5% p.a</span></div>
+                            <div class="calc-row"><span>Estimated EMI (Monthly):</span> <span id="calc-emi">₹0</span></div>
+                            <div class="calc-row"><span>Total Interest Payable:</span> <span id="calc-int">₹0</span></div>
+                            <div class="calc-row total"><span>Total Payment (Prin + Int):</span> <span id="calc-total">₹0</span></div>
+                        </div>
+
+                        <button type="submit" id="loan-submit-btn" class="btn btn-primary" style="width: 100%; margin-top: 1.5rem; padding: 1rem; font-size: 1rem; opacity: 0.5; pointer-events: none;">
+                            Submit Application
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="js/app.js"></script>
+    <script>
+        lucide.createIcons();
+
+        let currentCibil = 0;
+
+        function logout() { localStorage.removeItem('neobank_token'); window.location.href = 'index.html'; }
+
+        function checkCibil() {
+            const btn = document.getElementById('check-cibil-btn');
+            const circle = document.getElementById('cibil-circle');
+            const val = document.getElementById('cibil-value');
+            const msg = document.getElementById('cibil-msg');
+            const submitBtn = document.getElementById('loan-submit-btn');
+
+            btn.disabled = true;
+            btn.innerText = "Checking...";
+            
+            // Simulate API delay
+            setTimeout(() => {
+                // Generate random score between 650 and 850
+                currentCibil = Math.floor(Math.random() * (850 - 650 + 1)) + 650;
+                
+                val.innerText = currentCibil;
+                if (currentCibil >= 750) {
+                    circle.style.borderColor = 'var(--success)';
+                    circle.style.boxShadow = '0 0 20px rgba(16,185,129,0.4)';
+                    msg.innerHTML = '&#10003; Excellent! You are eligible for the best interest rates.';
+                } else {
+                    circle.style.borderColor = 'var(--primary-color)';
+                    circle.style.boxShadow = '0 0 20px rgba(99,102,241,0.4)';
+                    msg.innerHTML = '&#10003; Good. You are eligible to apply for a loan.';
+                    msg.style.color = 'var(--primary-color)';
+                }
+                
+                btn.style.display = 'none';
+                msg.style.display = 'block';
+                
+                // Enable forms
+                submitBtn.style.opacity = '1';
+                submitBtn.style.pointerEvents = 'all';
+                calcInterest();
+            }, 1500);
+        }
+
+        function updateTenure() {
+            document.getElementById('tenure-label').innerText = document.getElementById('loan-tenure').value + ' Months';
+        }
+
+        function calcInterest() {
+            const amt = parseFloat(document.getElementById('loan-amt').value);
+            if (!amt || amt <= 0) {
+                document.getElementById('calc-box').style.display = 'none';
+                return;
+            }
+
+            const tenureMonths = parseInt(document.getElementById('loan-tenure').value);
+            const type = document.getElementById('loan-type').value;
+
+            let ratePa = 10.5;
+            if (type === 'home') ratePa = 8.5;
+            if (type === 'auto') ratePa = 9.2;
+            if (type === 'education') ratePa = 7.8;
+
+            // Simple CIBIL discount
+            if (currentCibil >= 750) {
+                ratePa -= 0.5; // Half percent discount
+            }
+
+            const rateMonthly = (ratePa / 12) / 100;
+            
+            // EMI Formula: P * R * (1+R)^N / ((1+R)^N - 1)
+            const x = Math.pow(1 + rateMonthly, tenureMonths);
+            const emi = (amt * rateMonthly * x) / (x - 1);
+            
+            const totalRepayment = emi * tenureMonths;
+            const totalInterest = totalRepayment - amt;
+
+            document.getElementById('calc-principal').innerText = '₹' + amt.toLocaleString('en-IN', {maximumFractionDigits:0});
+            document.getElementById('calc-rate').innerText = ratePa.toFixed(2) + '% p.a';
+            document.getElementById('calc-emi').innerText = '₹' + emi.toLocaleString('en-IN', {maximumFractionDigits:0});
+            document.getElementById('calc-int').innerText = '₹' + totalInterest.toLocaleString('en-IN', {maximumFractionDigits:0});
+            document.getElementById('calc-total').innerText = '₹' + totalRepayment.toLocaleString('en-IN', {maximumFractionDigits:0});
+            
+            document.getElementById('calc-box').style.display = 'block';
+        }
+
+        function applyLoan() {
+            alert('Your loan application has been submitted successfully to NeoBank for review! You will be notified of the status within 24 hours.');
+            window.location.href = 'dashboard.html';
+        }
+
+        async function initPage() {
+            const token = localStorage.getItem('neobank_token');
+            if(!token) { window.location.href = 'index.html'; return; }
+            try {
+                const res = await fetch('http://localhost:8080/api/user/profile', { headers: { 'Authorization': 'Bearer ' + token } });
+                if(!res.ok) throw new Error();
+                const d = await res.json();
+                document.getElementById('header-welcome').innerText = 'Hello, ' + d.name.split(' ')[0];
+                document.getElementById('header-avatar').innerText = d.name.charAt(0);
+            } catch {
+                localStorage.removeItem('neobank_token');
+                window.location.href = 'index.html';
+            }
+        }
+        initPage();
+    </script>
+</body>
+</html>

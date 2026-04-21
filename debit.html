@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Withdraw Money - NeoBank</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link rel="stylesheet" href="css/styles.css">
+    <style>
+        .debit-wrap { max-width: 680px; margin: 0 auto; }
+
+        /* Balance bar */
+        .balance-bar {
+            background: linear-gradient(135deg, #ef4444, #dc2626);
+            border-radius: 18px; padding: 1.75rem 2rem;
+            color: white; display: flex;
+            justify-content: space-between; align-items: center;
+            margin-bottom: 2rem;
+            box-shadow: 0 10px 35px rgba(239,68,68,.25);
+            position: relative; overflow: hidden;
+        }
+        .balance-bar::after {
+            content:''; position:absolute; top:-50%; right:-5%;
+            width:260px; height:260px; border-radius:50%;
+            background: rgba(255,255,255,.07);
+        }
+        .bal-label { font-size:.8rem; opacity:.75; margin-bottom:.4rem; }
+        .bal-amt   { font-size:2.2rem; font-weight:800; }
+        .bal-chip  { background:rgba(255,255,255,.2); padding:.3rem .8rem; border-radius:20px; font-size:.8rem; font-weight:600; }
+        .bal-after-warn {
+            margin-top:.3rem; font-size:.78rem;
+            display:none; color:#fecaca;
+        }
+
+        /* Method cards */
+        .method-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 1rem; margin-bottom: 2rem; }
+        .method-card {
+            background: var(--surface-dark); border: 2px solid var(--surface-border);
+            border-radius: 14px; padding: 1.2rem 1rem;
+            cursor: pointer; text-align: center; transition: all .2s;
+        }
+        .method-card:hover, .method-card.selected {
+            border-color: var(--danger);
+            background: rgba(239,68,68,.07);
+        }
+        .method-icon { font-size:2rem; margin-bottom:.5rem; }
+        .method-name { font-size:.85rem; font-weight:600; }
+        .method-sub  { font-size:.72rem; color: var(--text-muted); margin-top:.2rem; }
+
+        /* Preset chip */
+        .amount-chips { display:flex; flex-wrap:wrap; gap:.6rem; margin:1rem 0 1.5rem; }
+        .amount-chip {
+            background: var(--surface-dark); border: 1px solid var(--surface-border);
+            padding: .4rem 1.1rem; border-radius: 20px; font-size:.85rem;
+            cursor:pointer; font-weight:600; transition: all .18s;
+        }
+        .amount-chip:hover, .amount-chip.active {
+            background: var(--danger); color:white; border-color: var(--danger);
+        }
+
+        /* Form card */
+        .form-card { background: var(--surface-dark); border:1px solid var(--surface-border); border-radius:18px; padding:2rem; }
+        .form-card h3 { font-size:1.1rem; font-weight:700; margin-bottom:1.5rem; display:flex; align-items:center; gap:.5rem; }
+
+        /* Warn badge */
+        .warn-badge {
+            background: rgba(245,158,11,.1); border:1px solid rgba(245,158,11,.25);
+            border-radius:10px; padding:.85rem 1rem; display:flex; align-items:center; gap:.75rem;
+            font-size:.83rem; color:#f59e0b; margin-bottom:1.5rem;
+        }
+
+        /* Amount input big */
+        .amount-big-wrap { position:relative; margin-bottom:1.5rem; }
+        .amount-prefix { position:absolute; left:1rem; top:50%; transform:translateY(-50%); font-size:1.5rem; font-weight:700; color:var(--danger); }
+        .amount-big { padding-left:2.8rem !important; font-size:1.5rem !important; font-weight:700 !important; height:64px; }
+
+        /* PIN row */
+        .pin-inputs { display:flex; gap:.6rem; justify-content:center; margin-bottom:1.5rem; }
+        .pin-inputs input {
+            width:52px; height:58px; text-align:center;
+            font-size:1.5rem; font-weight:700;
+            background:var(--bg-dark); border:2px solid var(--surface-border);
+            border-radius:10px; color:var(--text-main);
+            transition: border-color .2s;
+        }
+        .pin-inputs input:focus { border-color:var(--danger); outline:none; box-shadow:0 0 0 3px rgba(239,68,68,.15); }
+
+        /* Status screen */
+        .status-screen { display:none; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:3rem 2rem; }
+        .status-screen.active { display:flex; animation: fadeIn .4s; }
+        .status-icon-wrap { width:90px; height:90px; border-radius:50%; display:flex; align-items:center; justify-content:center; margin-bottom:1.5rem; }
+        .status-icon-wrap.success { background: rgba(16,185,129,.15); color:var(--success); }
+        .status-icon-wrap.error   { background: rgba(239,68,68,.15);  color:var(--danger); }
+
+        .spinner { border:4px solid rgba(255,255,255,.1); border-top-color:var(--danger); border-radius:50%; width:44px; height:44px; animation:spin 1s linear infinite; margin:2rem auto; }
+        @keyframes spin { to { transform:rotate(360deg); } }
+
+        /* Recent debits */
+        .recent-list { display:flex; flex-direction:column; gap:.75rem; margin-top:1.5rem; }
+        .recent-item { display:flex; justify-content:space-between; align-items:center; background:var(--bg-dark); border:1px solid var(--surface-border); border-radius:12px; padding:.85rem 1.25rem; }
+        .ri-left { display:flex; align-items:center; gap:.85rem; }
+        .ri-icon { width:36px; height:36px; border-radius:50%; background:rgba(239,68,68,.1); color:var(--danger); display:flex; align-items:center; justify-content:center; }
+        .ri-name { font-size:.9rem; font-weight:500; }
+        .ri-date { font-size:.72rem; color:var(--text-muted); }
+        .ri-amt  { font-weight:700; color:var(--danger); }
+
+        @media(max-width:640px){ .method-grid{grid-template-columns:1fr 1fr;} }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <i data-lucide="zap"></i> NeoBank
+            </div>
+            <ul class="nav-links">
+                <li><a href="dashboard.html"><i data-lucide="layout-dashboard"></i> Dashboard</a></li>
+                <li><a href="accounts.html"><i data-lucide="wallet"></i> Accounts</a></li>
+                <li><a href="cards.html"><i data-lucide="credit-card"></i> Cards</a></li>
+                <li><a href="payments.html"><i data-lucide="send"></i> Payments</a></li>
+                <li><a href="credit.html"><i data-lucide="arrow-down-circle"></i> Credit Money</a></li>
+                <li><a href="debit.html" class="active"><i data-lucide="arrow-up-circle"></i> Debit Money</a></li>
+                <li><a href="profile.html"><i data-lucide="user"></i> Profile</a></li>
+                <li style="margin-top:2rem;"><a href="#" onclick="logout()"><i data-lucide="log-out"></i> Logout</a></li>
+            </ul>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <header class="top-header">
+                <button class="menu-toggle" id="menu-toggle"><i data-lucide="menu"></i></button>
+                <h1 class="page-title fade-in">Withdraw Money</h1>
+                <div class="user-quick-profile fade-in">
+                    <span id="header-welcome">Hello, User</span>
+                    <div class="avatar" id="header-avatar">U</div>
+                </div>
+            </header>
+
+            <div class="debit-wrap">
+                <!-- Balance Bar -->
+                <div class="balance-bar fade-in">
+                    <div>
+                        <div class="bal-label">Available Balance</div>
+                        <div class="bal-amt" id="current-balance">₹ Loading...</div>
+                        <div class="bal-after-warn" id="bal-warn">⚠ Insufficient balance for this amount</div>
+                    </div>
+                    <div>
+                        <div class="bal-chip">After Debit: <span id="after-balance">₹0.00</span></div>
+                    </div>
+                </div>
+
+                <!-- Withdrawal Method -->
+                <div class="fade-in">
+                    <div style="font-size:1rem; font-weight:700; margin-bottom:1rem;">Withdrawal Method</div>
+                    <div class="method-grid">
+                        <div class="method-card selected" data-method="upi">
+                            <div class="method-icon">📱</div>
+                            <div class="method-name">UPI</div>
+                            <div class="method-sub">Instant withdrawal</div>
+                        </div>
+                        <div class="method-card" data-method="bank">
+                            <div class="method-icon">🏦</div>
+                            <div class="method-name">Bank Transfer</div>
+                            <div class="method-sub">1–2 business days</div>
+                        </div>
+                        <div class="method-card" data-method="atm">
+                            <div class="method-icon">🏧</div>
+                            <div class="method-name">ATM / Cash</div>
+                            <div class="method-sub">Generate OTP to withdraw</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Debit Form -->
+                <div id="debit-form-section">
+                    <!-- Warning -->
+                    <div class="warn-badge">
+                        <i data-lucide="shield-alert"></i>
+                        <span>This will deduct money from your NeoBank account. Make sure to verify the details before confirming.</span>
+                    </div>
+
+                    <div class="form-card fade-in">
+                        <h3><i data-lucide="arrow-up-circle"></i> Withdrawal Details</h3>
+
+                        <!-- Quick Presets -->
+                        <div>
+                            <div style="font-size:.8rem; color:var(--text-muted); margin-bottom:.5rem;">Quick Amount</div>
+                            <div class="amount-chips">
+                                <span class="amount-chip" data-val="500">₹500</span>
+                                <span class="amount-chip" data-val="1000">₹1,000</span>
+                                <span class="amount-chip" data-val="2000">₹2,000</span>
+                                <span class="amount-chip" data-val="5000">₹5,000</span>
+                                <span class="amount-chip" data-val="10000">₹10,000</span>
+                            </div>
+                        </div>
+
+                        <form id="debit-form">
+                            <div class="form-group">
+                                <label>Amount to Withdraw (₹)</label>
+                                <div class="amount-big-wrap">
+                                    <span class="amount-prefix">₹</span>
+                                    <input type="number" id="debit-amount" class="form-control amount-big" placeholder="0.00" min="1" step="0.01" required>
+                                </div>
+                            </div>
+
+                            <div class="form-group" id="upi-field">
+                                <label>Destination UPI ID</label>
+                                <input type="text" class="form-control" id="debit-upi" placeholder="yourbank@upi" required>
+                            </div>
+                            <div class="form-group" id="bank-field" style="display:none;">
+                                <label>Account Number</label>
+                                <input type="text" class="form-control" id="debit-acc" placeholder="Enter bank account number">
+                                <label style="margin-top:.75rem;">IFSC Code</label>
+                                <input type="text" class="form-control" id="debit-ifsc" placeholder="e.g. HDFC0001234" style="margin-top:.4rem;">
+                            </div>
+                            <div class="form-group" id="atm-field" style="display:none;">
+                                <label>Registered Mobile Number</label>
+                                <input type="tel" class="form-control" id="debit-mobile" placeholder="+91 98765 43210">
+                                <p class="text-muted" style="font-size:.75rem; margin-top:.4rem;">An OTP will be generated for ATM withdrawal.</p>
+                            </div>
+
+                            <div class="form-group">
+                                <label>Reason / Note</label>
+                                <input type="text" class="form-control" id="debit-remark" placeholder="e.g. Personal expense, Rent, EMI...">
+                            </div>
+
+                            <!-- 4-digit PIN -->
+                            <div class="form-group">
+                                <label style="text-align:center; display:block; margin-bottom:1rem;">Enter 4-Digit Transaction PIN</label>
+                                <div class="pin-inputs" id="pin-inputs">
+                                    <input type="password" maxlength="1" inputmode="numeric" pattern="[0-9]">
+                                    <input type="password" maxlength="1" inputmode="numeric" pattern="[0-9]">
+                                    <input type="password" maxlength="1" inputmode="numeric" pattern="[0-9]">
+                                    <input type="password" maxlength="1" inputmode="numeric" pattern="[0-9]">
+                                </div>
+                                <p id="pin-hint" class="text-muted" style="text-align:center; font-size:.73rem;">Use any 4-digit PIN for demo</p>
+                            </div>
+
+                            <button type="submit" id="debit-btn" class="btn" style="width:100%; margin-top:.5rem; padding:1rem; font-size:1rem; background:var(--danger); color:white;">
+                                <i data-lucide="arrow-up-circle"></i> Confirm Withdrawal
+                            </button>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Processing -->
+                <div id="processing-screen" style="display:none; text-align:center; padding:3rem 0;">
+                    <h3 style="margin-bottom:.5rem;">Processing Withdrawal...</h3>
+                    <p class="text-muted">Please wait, do not press back</p>
+                    <div class="spinner"></div>
+                </div>
+
+                <!-- Status -->
+                <div class="glass status-screen" id="status-screen">
+                    <div class="status-icon-wrap" id="status-icon-wrap">
+                        <i data-lucide="check-circle" style="width:42px;height:42px;"></i>
+                    </div>
+                    <h2 id="status-title" style="margin-bottom:.5rem;">Withdrawal Successful</h2>
+                    <p id="status-desc" class="text-muted" style="margin-bottom:.5rem;"></p>
+                    <p id="status-balance" style="font-size:1.4rem; font-weight:700; margin-bottom:2rem;"></p>
+                    <div style="display:flex; gap:1rem; flex-wrap:wrap; justify-content:center;">
+                        <button class="btn btn-secondary" onclick="resetForm()">New Withdrawal</button>
+                        <button class="btn btn-primary" onclick="window.location.href='dashboard.html'">
+                            <i data-lucide="layout-dashboard"></i> Go to Dashboard
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Recent Debits -->
+                <div id="recent-section" class="fade-in" style="margin-top:2rem;">
+                    <div style="font-weight:700; margin-bottom:1rem;">Recent Withdrawals</div>
+                    <div class="recent-list" id="recent-debits">
+                        <div style="text-align:center; color:var(--text-muted); padding:1.5rem;">Loading...</div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="js/app.js"></script>
+    <script>
+        lucide.createIcons();
+        function logout() { localStorage.removeItem('neobank_token'); window.location.href = 'index.html'; }
+
+        const fmt = v => '₹' + Number(v).toLocaleString('en-IN', {minimumFractionDigits:2, maximumFractionDigits:2});
+        let currentBalance = 0;
+        let selectedMethod = 'upi';
+
+        // Method selection
+        document.querySelectorAll('.method-card').forEach(card => {
+            card.addEventListener('click', () => {
+                document.querySelectorAll('.method-card').forEach(c => c.classList.remove('selected'));
+                card.classList.add('selected');
+                selectedMethod = card.dataset.method;
+                document.getElementById('upi-field').style.display  = selectedMethod === 'upi'  ? '' : 'none';
+                document.getElementById('bank-field').style.display = selectedMethod === 'bank' ? '' : 'none';
+                document.getElementById('atm-field').style.display  = selectedMethod === 'atm'  ? '' : 'none';
+            });
+        });
+
+        // Quick chips
+        document.querySelectorAll('.amount-chip').forEach(chip => {
+            chip.addEventListener('click', () => {
+                document.querySelectorAll('.amount-chip').forEach(c => c.classList.remove('active'));
+                chip.classList.add('active');
+                document.getElementById('debit-amount').value = chip.dataset.val;
+                updateAfterBalance();
+            });
+        });
+
+        // PIN auto-advance
+        const pinInputs = document.querySelectorAll('#pin-inputs input');
+        pinInputs.forEach((input, i) => {
+            input.addEventListener('input', () => {
+                if (input.value.length === 1 && i < pinInputs.length - 1) pinInputs[i+1].focus();
+            });
+            input.addEventListener('keydown', (e) => {
+                if (e.key === 'Backspace' && input.value === '' && i > 0) pinInputs[i-1].focus();
+            });
+        });
+
+        // Live "after withdrawal" preview + warn
+        document.getElementById('debit-amount').addEventListener('input', updateAfterBalance);
+        function updateAfterBalance() {
+            const amt = parseFloat(document.getElementById('debit-amount').value) || 0;
+            const after = currentBalance - amt;
+            document.getElementById('after-balance').innerText = fmt(after);
+            const btnEl = document.getElementById('debit-btn');
+            const warn  = document.getElementById('bal-warn');
+            if (after < 0) {
+                warn.style.display = 'block';
+                btnEl.disabled = true;
+                btnEl.style.opacity = '.5';
+            } else {
+                warn.style.display = 'none';
+                btnEl.disabled = false;
+                btnEl.style.opacity = '1';
+            }
+        }
+
+        // Form submit
+        document.getElementById('debit-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const amount = parseFloat(document.getElementById('debit-amount').value);
+            const remark = document.getElementById('debit-remark').value || 'Withdrawal';
+            const pin    = Array.from(pinInputs).map(i => i.value).join('');
+
+            if (pin.length < 4) { alert('Please enter your 4-digit PIN'); return; }
+
+            const token = localStorage.getItem('neobank_token');
+            if (!token) { window.location.href = 'index.html'; return; }
+
+            document.getElementById('debit-form-section').style.display = 'none';
+            document.getElementById('recent-section').style.display    = 'none';
+            document.getElementById('processing-screen').style.display = 'block';
+
+            try {
+                const res = await fetch('http://localhost:8080/api/transactions/send', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+                    body: JSON.stringify({ amount, title: remark, category: 'Withdrawal', targetAccount: selectedMethod.toUpperCase() })
+                });
+
+                document.getElementById('processing-screen').style.display = 'none';
+                const statusScreen = document.getElementById('status-screen');
+                statusScreen.classList.add('active');
+
+                if (res.ok) {
+                    const newBal = currentBalance - amount;
+                    document.getElementById('status-title').innerText   = 'Withdrawal Successful!';
+                    document.getElementById('status-desc').innerText    = fmt(amount) + ' withdrawn via ' + selectedMethod.toUpperCase();
+                    document.getElementById('status-balance').innerText = 'Remaining Balance: ' + fmt(newBal);
+                    document.getElementById('status-balance').style.color = newBal > 0 ? 'var(--success)' : 'var(--danger)';
+                    const iw = document.getElementById('status-icon-wrap');
+                    iw.className = 'status-icon-wrap success';
+                    iw.innerHTML = '<i data-lucide="check-circle" style="width:42px;height:42px;"></i>';
+                } else {
+                    const err = await res.json().catch(() => ({}));
+                    document.getElementById('status-title').innerText = 'Withdrawal Failed';
+                    document.getElementById('status-desc').innerText  = err.error || 'Something went wrong';
+                    document.getElementById('status-balance').innerText = '';
+                    const iw = document.getElementById('status-icon-wrap');
+                    iw.className = 'status-icon-wrap error';
+                    iw.innerHTML = '<i data-lucide="x-circle" style="width:42px;height:42px;"></i>';
+                }
+                lucide.createIcons();
+            } catch(err) {
+                alert('Network error: ' + err.message);
+                document.getElementById('processing-screen').style.display = 'none';
+                document.getElementById('debit-form-section').style.display = '';
+            }
+        });
+
+        function resetForm() {
+            document.getElementById('debit-form-section').style.display = '';
+            document.getElementById('recent-section').style.display     = '';
+            document.getElementById('status-screen').classList.remove('active');
+            document.getElementById('debit-form').reset();
+            pinInputs.forEach(i => i.value = '');
+            document.querySelectorAll('.amount-chip').forEach(c => c.classList.remove('active'));
+            updateAfterBalance();
+        }
+
+        async function loadData() {
+            const token = localStorage.getItem('neobank_token');
+            if (!token) { window.location.href = 'index.html'; return; }
+
+            try {
+                const res = await fetch('http://localhost:8080/api/user/profile', {
+                    headers: { 'Authorization': 'Bearer ' + token }
+                });
+                if (!res.ok) { localStorage.removeItem('neobank_token'); window.location.href = 'index.html'; return; }
+                const data = await res.json();
+
+                document.getElementById('header-welcome').innerText = 'Hello, ' + data.name.split(' ')[0];
+                document.getElementById('header-avatar').innerText  = data.name.charAt(0);
+                currentBalance = Number(data.balance);
+                document.getElementById('current-balance').innerText = fmt(currentBalance);
+                document.getElementById('after-balance').innerText   = fmt(currentBalance);
+
+                // Recent debits
+                const debits = (data.recentTransactions || []).filter(t => t.type === 'DEBIT');
+                const container = document.getElementById('recent-debits');
+                if (!debits.length) {
+                    container.innerHTML = '<div style="text-align:center; color:var(--text-muted); padding:1rem;">No debit transactions yet</div>';
+                } else {
+                    container.innerHTML = debits.slice(0,5).map(t => `
+                        <div class="recent-item">
+                            <div class="ri-left">
+                                <div class="ri-icon"><i data-lucide="arrow-up-right"></i></div>
+                                <div>
+                                    <div class="ri-name">${t.description || 'Withdrawal'}</div>
+                                    <div class="ri-date">${new Date(t.createdAt).toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'})} • ${t.category || 'Debit'}</div>
+                                </div>
+                            </div>
+                            <div class="ri-amt">-${fmt(t.amount)}</div>
+                        </div>
+                    `).join('');
+                    lucide.createIcons();
+                }
+            } catch(err) { console.error(err); }
+        }
+
+        loadData();
+    </script>
+</body>
+</html>

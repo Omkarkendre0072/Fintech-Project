@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Accounts - NeoBank</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <link rel="stylesheet" href="css/styles.css">
+    <style>
+        /* ── Account Hero Card ── */
+        .account-hero {
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            border-radius: 20px;
+            padding: 2rem 2.5rem;
+            color: white;
+            position: relative;
+            overflow: hidden;
+            margin-bottom: 2rem;
+            box-shadow: 0 12px 40px rgba(99,102,241,0.25);
+        }
+        .account-hero::before {
+            content:''; position:absolute; top:-60%; right:-10%;
+            width:340px; height:340px; border-radius:50%;
+            background: rgba(255,255,255,0.08);
+        }
+        .account-hero::after {
+            content:''; position:absolute; bottom:-30%; left:30%;
+            width:200px; height:200px; border-radius:50%;
+            background: rgba(255,255,255,0.05);
+        }
+        .hero-meta { font-size:0.85rem; opacity:.75; margin-bottom:.4rem; }
+        .hero-balance { font-size:3rem; font-weight:800; letter-spacing:-1px; margin-bottom:1.5rem; }
+        .hero-row { display:flex; gap:3rem; flex-wrap:wrap; }
+        .hero-field label { font-size:0.7rem; opacity:.65; text-transform:uppercase; letter-spacing:1px; display:block; margin-bottom:.2rem; }
+        .hero-field span { font-size:0.95rem; font-weight:600; letter-spacing:.5px; }
+
+        /* ── Stats Strip ── */
+        .stats-strip {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+        .stat-card {
+            background: var(--surface-dark);
+            border: 1px solid var(--surface-border);
+            border-radius: 14px;
+            padding: 1.25rem 1.5rem;
+            display: flex; align-items: center; gap: 1rem;
+        }
+        .stat-icon {
+            width: 46px; height: 46px; border-radius: 12px;
+            display: flex; align-items: center; justify-content: center;
+            flex-shrink: 0;
+        }
+        .stat-icon.green { background: rgba(16,185,129,.12); color: var(--success); }
+        .stat-icon.red   { background: rgba(239,68,68,.12);  color: var(--danger);  }
+        .stat-icon.blue  { background: rgba(99,102,241,.12); color: var(--primary-color); }
+        .stat-label { font-size:.75rem; color: var(--text-muted); margin-bottom:.3rem; }
+        .stat-value { font-size:1.25rem; font-weight:700; }
+
+        /* ── Quick Actions ── */
+        .quick-actions-row {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+        .qa-card {
+            background: var(--surface-dark);
+            border: 1px solid var(--surface-border);
+            border-radius: 14px;
+            padding: 1.25rem 1rem;
+            display: flex; flex-direction: column;
+            align-items: center; gap: .6rem;
+            cursor: pointer;
+            transition: all .2s ease;
+            text-decoration: none;
+            color: var(--text-main);
+        }
+        .qa-card:hover { background: var(--surface-highlight); transform: translateY(-3px); color: var(--text-main); }
+        .qa-icon { width:46px; height:46px; border-radius:12px; background: rgba(99,102,241,.12); color:var(--primary-color); display:flex; align-items:center; justify-content:center; }
+        .qa-card span { font-size:.8rem; font-weight:500; text-align:center; }
+
+        /* ── Filter + Table ── */
+        .section-header {
+            display: flex; justify-content: space-between; align-items: center;
+            margin-bottom: 1rem;
+        }
+        .section-title { font-size:1.15rem; font-weight:700; }
+        .filter-group { display: flex; gap: .5rem; }
+        .filter-btn {
+            background: var(--surface-dark); border: 1px solid var(--surface-border);
+            padding: .4rem 1rem; border-radius: 20px; color: var(--text-muted);
+            cursor: pointer; font-size: .8rem; font-weight:500; transition: all .2s;
+        }
+        .filter-btn.active, .filter-btn:hover {
+            background: var(--primary-color); color: white; border-color: var(--primary-color);
+        }
+
+        .txn-table {
+            background: var(--bg-dark);
+            border: 1px solid var(--surface-border);
+            border-radius: 16px; overflow: hidden;
+        }
+        .txn-table-head {
+            display: grid;
+            grid-template-columns: 2fr 1fr 1fr 1fr;
+            padding: .75rem 1.5rem;
+            background: var(--surface-dark);
+            font-size:.75rem; text-transform:uppercase;
+            letter-spacing:.5px; color: var(--text-muted);
+            border-bottom: 1px solid var(--surface-border);
+        }
+        .txn-row {
+            display: grid;
+            grid-template-columns: 2fr 1fr 1fr 1fr;
+            align-items: center;
+            padding: 1rem 1.5rem;
+            border-bottom: 1px solid var(--surface-border);
+            transition: background .15s;
+        }
+        .txn-row:last-child { border-bottom: none; }
+        .txn-row:hover { background: var(--surface-highlight); }
+        .txn-info { display:flex; align-items:center; gap:.85rem; }
+        .txn-icon {
+            width:38px; height:38px; border-radius:50%;
+            display:flex; align-items:center; justify-content:center; flex-shrink:0;
+        }
+        .txn-icon.debit  { background: rgba(239,68,68,.1);   color: var(--danger);  }
+        .txn-icon.credit { background: rgba(16,185,129,.1); color: var(--success); }
+        .txn-name  { font-size:.9rem; font-weight:500; margin-bottom:.2rem; }
+        .txn-sub   { font-size:.72rem; color: var(--text-muted); }
+        .chip {
+            display:inline-block; padding:.2rem .6rem; border-radius:20px;
+            font-size:.7rem; font-weight:600;
+        }
+        .chip.credit { background: rgba(16,185,129,.12); color: var(--success); }
+        .chip.debit  { background: rgba(239,68,68,.12);  color: var(--danger);  }
+        .amount-cell { font-weight:700; text-align:right; }
+        .amount-cell.credit { color: var(--success); }
+        .amount-cell.debit  { color: var(--danger); }
+
+        /* ── Chart Widget ── */
+        .two-col { display:grid; grid-template-columns:1fr 1fr; gap:1.5rem; margin-top:2rem; }
+        .widget { background: var(--surface-dark); border:1px solid var(--surface-border); border-radius:16px; padding:1.5rem; }
+
+        /* Loader */
+        .skeleton {
+            background: linear-gradient(90deg, var(--surface-dark) 25%, var(--surface-highlight) 50%, var(--surface-dark) 75%);
+            background-size: 200% 100%;
+            animation: shimmer 1.2s infinite;
+            border-radius: 8px; height: 60px; margin-bottom:.75rem;
+        }
+        @keyframes shimmer { from { background-position:200% 0; } to { background-position:-200% 0; } }
+
+        @media(max-width:900px){
+            .stats-strip { grid-template-columns:1fr 1fr; }
+            .quick-actions-row { grid-template-columns:repeat(2,1fr); }
+            .txn-table-head, .txn-row { grid-template-columns: 2fr 1fr 1fr; }
+            .txn-table-head div:nth-child(3),
+            .txn-row div:nth-child(3) { display:none; }
+            .two-col { grid-template-columns:1fr; }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <i data-lucide="zap"></i> NeoBank
+            </div>
+            <ul class="nav-links">
+                <li><a href="dashboard.html"><i data-lucide="layout-dashboard"></i> Dashboard</a></li>
+                <li><a href="accounts.html" class="active"><i data-lucide="wallet"></i> Accounts</a></li>
+                <li><a href="cards.html"><i data-lucide="credit-card"></i> Cards</a></li>
+                <li><a href="payments.html"><i data-lucide="send"></i> Payments</a></li>
+                <li><a href="credit.html"><i data-lucide="arrow-down-circle"></i> Credit Money</a></li>
+                <li><a href="debit.html"><i data-lucide="arrow-up-circle"></i> Debit Money</a></li>
+                <li><a href="profile.html"><i data-lucide="user"></i> Profile</a></li>
+                <li style="margin-top:2rem;"><a href="#" onclick="logout()"><i data-lucide="log-out"></i> Logout</a></li>
+            </ul>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <header class="top-header">
+                <button class="menu-toggle" id="menu-toggle"><i data-lucide="menu"></i></button>
+                <h1 class="page-title fade-in">Account Statement</h1>
+                <div class="user-quick-profile fade-in">
+                    <span id="header-welcome">Hello, User</span>
+                    <div class="avatar" id="header-avatar">U</div>
+                </div>
+            </header>
+
+            <!-- Account Hero -->
+            <div class="account-hero fade-in">
+                <div class="hero-meta">NeoBank Savings Account</div>
+                <div class="hero-balance" id="acc-balance">₹ Loading...</div>
+                <div class="hero-row">
+                    <div class="hero-field">
+                        <label>Account Number</label>
+                        <span id="acc-number">•••• •••• ••••</span>
+                    </div>
+                    <div class="hero-field">
+                        <label>Account Type</label>
+                        <span>Savings</span>
+                    </div>
+                    <div class="hero-field">
+                        <label>Status</label>
+                        <span>🟢 Active</span>
+                    </div>
+                    <div class="hero-field" style="margin-left:auto;">
+                        <div style="display:flex; gap:.75rem; margin-top:.5rem;">
+                            <a href="credit.html" class="btn btn-secondary" style="padding:.5rem 1.2rem; font-size:.85rem; background:rgba(255,255,255,.15); color:white; border-color:rgba(255,255,255,.3);">
+                                <i data-lucide="plus-circle"></i> Add Money
+                            </a>
+                            <button class="btn btn-secondary" onclick="downloadStatementPDF()" style="padding:.5rem 1.2rem; font-size:.85rem; background:rgba(255,255,255,.15); color:white; border-color:rgba(255,255,255,.3);">
+                                <i data-lucide="download"></i> Download
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Stats Strip -->
+            <div class="stats-strip fade-in">
+                <div class="stat-card">
+                    <div class="stat-icon green"><i data-lucide="trending-up"></i></div>
+                    <div>
+                        <div class="stat-label">Total Credits</div>
+                        <div class="stat-value text-success" id="stat-credits">₹0.00</div>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon red"><i data-lucide="trending-down"></i></div>
+                    <div>
+                        <div class="stat-label">Total Debits</div>
+                        <div class="stat-value text-danger" id="stat-debits">₹0.00</div>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon blue"><i data-lucide="activity"></i></div>
+                    <div>
+                        <div class="stat-label">Transactions</div>
+                        <div class="stat-value" id="stat-count">0</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Quick Actions -->
+            <div class="quick-actions-row fade-in">
+                <a class="qa-card" href="credit.html">
+                    <div class="qa-icon"><i data-lucide="arrow-down-circle"></i></div>
+                    <span>Add Money</span>
+                </a>
+                <a class="qa-card" href="debit.html">
+                    <div class="qa-icon" style="background:rgba(239,68,68,.12); color:var(--danger);"><i data-lucide="arrow-up-circle"></i></div>
+                    <span>Withdraw</span>
+                </a>
+                <a class="qa-card" href="payments.html">
+                    <div class="qa-icon"><i data-lucide="send"></i></div>
+                    <span>Send Money</span>
+                </a>
+                <a class="qa-card" href="payments.html?tab=bills">
+                    <div class="qa-icon" style="background:rgba(245,158,11,.12); color:#f59e0b;"><i data-lucide="file-text"></i></div>
+                    <span>Pay Bills</span>
+                </a>
+            </div>
+
+            <!-- Transactions Section -->
+            <div class="fade-in">
+                <div class="section-header">
+                    <div class="section-title">All Transactions</div>
+                    <div class="filter-group">
+                        <button class="filter-btn active" data-filter="all">All</button>
+                        <button class="filter-btn" data-filter="credit">Credits</button>
+                        <button class="filter-btn" data-filter="debit">Debits</button>
+                    </div>
+                </div>
+
+                <div class="txn-table">
+                    <div class="txn-table-head">
+                        <div>Description</div>
+                        <div>Category</div>
+                        <div>Date</div>
+                        <div style="text-align:right;">Amount</div>
+                    </div>
+                    <div id="acc-txns">
+                        <div class="skeleton"></div>
+                        <div class="skeleton"></div>
+                        <div class="skeleton"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Charts -->
+            <div class="two-col fade-in">
+                <div class="widget">
+                    <div style="font-weight:700; margin-bottom:1rem;">Credit vs Debit</div>
+                    <canvas id="barChart" height="180"></canvas>
+                </div>
+                <div class="widget">
+                    <div style="font-weight:700; margin-bottom:1rem;">Spending by Category</div>
+                    <canvas id="pieChart" height="180"></canvas>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="js/app.js"></script>
+    <script>
+        lucide.createIcons();
+        function logout() { localStorage.removeItem('neobank_token'); window.location.href = 'index.html'; }
+
+        const fmt = v => '₹' + Number(v).toLocaleString('en-IN', {minimumFractionDigits:2, maximumFractionDigits:2});
+        let allTxns = [];
+
+        // Filter buttons
+        document.querySelectorAll('.filter-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                renderTxns(btn.dataset.filter);
+            });
+        });
+
+        function renderTxns(filter = 'all') {
+            const container = document.getElementById('acc-txns');
+            const list = allTxns.filter(t => filter === 'all' || t.type.toLowerCase() === filter);
+            if (!list.length) {
+                container.innerHTML = '<div style="text-align:center; padding:2rem; color:var(--text-muted);">No transactions found</div>';
+                return;
+            }
+            container.innerHTML = list.map(t => {
+                const isDebit = t.type === 'DEBIT';
+                const icon   = isDebit ? 'shopping-bag' : 'arrow-down-left';
+                const sign   = isDebit ? '-' : '+';
+                const date   = new Date(t.createdAt).toLocaleDateString('en-IN', {day:'2-digit', month:'short', year:'numeric'});
+                return `
+                <div class="txn-row">
+                    <div class="txn-info">
+                        <div class="txn-icon ${isDebit ? 'debit' : 'credit'}"><i data-lucide="${icon}"></i></div>
+                        <div>
+                            <div class="txn-name">${t.description || 'Transaction'}</div>
+                            <div class="txn-sub">${date}</div>
+                        </div>
+                    </div>
+                    <div><span class="chip ${isDebit ? 'debit' : 'credit'}">${t.category || (isDebit ? 'Debit' : 'Credit')}</span></div>
+                    <div class="txn-sub">${date}</div>
+                    <div class="amount-cell ${isDebit ? 'debit' : 'credit'}">${sign}${fmt(t.amount)}</div>
+                </div>`;
+            }).join('');
+            lucide.createIcons();
+        }
+
+        async function loadData() {
+            const token = localStorage.getItem('neobank_token');
+            if (!token) { window.location.href = 'index.html'; return; }
+
+            try {
+                const res = await fetch('http://localhost:8080/api/user/profile', {
+                    headers: { 'Authorization': 'Bearer ' + token }
+                });
+                if (!res.ok) { localStorage.removeItem('neobank_token'); window.location.href = 'index.html'; return; }
+
+                const data = await res.json();
+                document.getElementById('header-welcome').innerText = 'Hello, ' + data.name.split(' ')[0];
+                document.getElementById('header-avatar').innerText  = data.name.charAt(0);
+                document.getElementById('acc-balance').innerText    = fmt(data.balance);
+                document.getElementById('acc-number').innerText     = data.accountNumber.replace(/(\d{4})(?=\d)/g, '$1 ');
+
+                allTxns = data.recentTransactions || [];
+
+                // Stats
+                const credits = allTxns.filter(t => t.type === 'CREDIT').reduce((s, t) => s + Number(t.amount), 0);
+                const debits  = allTxns.filter(t => t.type === 'DEBIT').reduce((s, t) => s + Number(t.amount), 0);
+                document.getElementById('stat-credits').innerText = fmt(credits);
+                document.getElementById('stat-debits').innerText  = fmt(debits);
+                document.getElementById('stat-count').innerText   = allTxns.length;
+
+                renderTxns('all');
+                renderCharts(credits, debits, allTxns);
+            } catch (err) { console.error(err); }
+        }
+
+        function renderCharts(credits, debits, txns) {
+            // Bar chart
+            new Chart(document.getElementById('barChart').getContext('2d'), {
+                type: 'bar',
+                data: {
+                    labels: ['Credits', 'Debits'],
+                    datasets: [{
+                        data: [credits, debits],
+                        backgroundColor: ['rgba(16,185,129,.7)', 'rgba(239,68,68,.7)'],
+                        borderRadius: 6, borderWidth: 0
+                    }]
+                },
+                options: {
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        x: { grid: { display:false }, ticks: { color:'#94a3b8' } },
+                        y: { grid: { color:'rgba(255,255,255,.05)' }, ticks: { color:'#94a3b8', callback: v => '₹' + v.toLocaleString('en-IN') } }
+                    }
+                }
+            });
+
+            // Category pie
+            const cats = {};
+            txns.filter(t => t.type==='DEBIT').forEach(t => {
+                const c = t.category || 'Other';
+                cats[c] = (cats[c]||0) + Number(t.amount);
+            });
+            const labels = Object.keys(cats);
+            const values = Object.values(cats);
+            const colors = ['#6366f1','#10b981','#f59e0b','#ec4899','#06b6d4','#84cc16'];
+
+            if (labels.length === 0) {
+                document.getElementById('pieChart').closest('.widget').querySelector('canvas').style.display = 'none';
+                document.getElementById('pieChart').closest('.widget').innerHTML += '<p style="color:var(--text-muted);text-align:center;margin-top:2rem;">No debit transactions yet</p>';
+                return;
+            }
+            new Chart(document.getElementById('pieChart').getContext('2d'), {
+                type: 'doughnut',
+                data: {
+                    labels,
+                    datasets: [{ data: values, backgroundColor: colors.slice(0,labels.length), borderWidth:0, hoverOffset:4 }]
+                },
+                options: {
+                    cutout: '65%',
+                    plugins: { legend: { position:'bottom', labels:{ color:'#94a3b8', boxWidth:10, font:{size:10} } } }
+                }
+            });
+        }
+
+        function downloadStatementPDF() {
+            const element = document.querySelector('.main-content');
+            const opt = {
+                margin:       0.5,
+                filename:     'NeoBank_Statement.pdf',
+                image:        { type: 'jpeg', quality: 0.98 },
+                html2canvas:  { scale: 2, useCORS: true },
+                jsPDF:        { unit: 'in', format: 'letter', orientation: 'portrait' }
+            };
+            html2pdf().set(opt).from(element).save();
+        }
+
+        loadData();
+    </script>
+</body>
+</html>

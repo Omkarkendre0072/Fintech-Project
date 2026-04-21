@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Add Money - NeoBank</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link rel="stylesheet" href="css/styles.css">
+    <style>
+        .credit-wrap { max-width: 680px; margin: 0 auto; }
+
+        /* Balance bar */
+        .balance-bar {
+            background: linear-gradient(135deg, #10b981, #059669);
+            border-radius: 18px; padding: 1.75rem 2rem;
+            color: white; display: flex;
+            justify-content: space-between; align-items: center;
+            margin-bottom: 2rem;
+            box-shadow: 0 10px 35px rgba(16,185,129,.25);
+            position: relative; overflow: hidden;
+        }
+        .balance-bar::after {
+            content:''; position:absolute; top:-50%; right:-5%;
+            width:260px; height:260px; border-radius:50%;
+            background: rgba(255,255,255,.07);
+        }
+        .bal-label { font-size:.8rem; opacity:.75; margin-bottom:.4rem; }
+        .bal-amt   { font-size:2.2rem; font-weight:800; }
+        .bal-chip  { background:rgba(255,255,255,.2); padding:.3rem .8rem; border-radius:20px; font-size:.8rem; font-weight:600; }
+
+        /* Method cards */
+        .method-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 1rem; margin-bottom: 2rem; }
+        .method-card {
+            background: var(--surface-dark); border: 2px solid var(--surface-border);
+            border-radius: 14px; padding: 1.2rem 1rem;
+            cursor: pointer; text-align: center; transition: all .2s;
+        }
+        .method-card:hover, .method-card.selected {
+            border-color: var(--primary-color);
+            background: rgba(99,102,241,.08);
+        }
+        .method-icon { font-size:2rem; margin-bottom:.5rem; }
+        .method-name { font-size:.85rem; font-weight:600; }
+        .method-sub  { font-size:.72rem; color: var(--text-muted); margin-top:.2rem; }
+
+        /* Quick Amount chips */
+        .amount-chips { display:flex; flex-wrap:wrap; gap:.6rem; margin:1rem 0 1.5rem; }
+        .amount-chip {
+            background: var(--surface-dark); border: 1px solid var(--surface-border);
+            padding: .4rem 1.1rem; border-radius: 20px; font-size:.85rem;
+            cursor:pointer; font-weight:600; transition: all .18s;
+        }
+        .amount-chip:hover, .amount-chip.active {
+            background: var(--primary-color); color:white; border-color: var(--primary-color);
+        }
+
+        /* Form card */
+        .form-card { background: var(--surface-dark); border:1px solid var(--surface-border); border-radius:18px; padding:2rem; }
+        .form-card h3 { font-size:1.1rem; font-weight:700; margin-bottom:1.5rem; display:flex; align-items:center; gap:.5rem; }
+
+        /* Amount input big */
+        .amount-big-wrap { position:relative; margin-bottom:1.5rem; }
+        .amount-prefix { position:absolute; left:1rem; top:50%; transform:translateY(-50%); font-size:1.5rem; font-weight:700; color:var(--primary-color); }
+        .amount-big { padding-left:2.8rem !important; font-size:1.5rem !important; font-weight:700 !important; height:64px; }
+
+        /* Status screen */
+        .status-screen { display:none; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:3rem 2rem; }
+        .status-screen.active { display:flex; animation: fadeIn .4s; }
+        .status-icon-wrap { width:90px; height:90px; border-radius:50%; display:flex; align-items:center; justify-content:center; margin-bottom:1.5rem; }
+        .status-icon-wrap.success { background: rgba(16,185,129,.15); color:var(--success); }
+        .status-icon-wrap.error   { background: rgba(239,68,68,.15);  color:var(--danger); }
+
+        /* Loader */
+        .spinner { border:4px solid rgba(255,255,255,.1); border-top-color:var(--primary-color); border-radius:50%; width:44px; height:44px; animation:spin 1s linear infinite; margin:2rem auto; }
+        @keyframes spin { to { transform:rotate(360deg); } }
+
+        /* Recent Credits */
+        .recent-list { display:flex; flex-direction:column; gap:.75rem; margin-top:1.5rem; }
+        .recent-item { display:flex; justify-content:space-between; align-items:center; background:var(--bg-dark); border:1px solid var(--surface-border); border-radius:12px; padding:.85rem 1.25rem; }
+        .ri-left { display:flex; align-items:center; gap:.85rem; }
+        .ri-icon { width:36px; height:36px; border-radius:50%; background:rgba(16,185,129,.1); color:var(--success); display:flex; align-items:center; justify-content:center; }
+        .ri-name { font-size:.9rem; font-weight:500; }
+        .ri-date { font-size:.72rem; color:var(--text-muted); }
+        .ri-amt  { font-weight:700; color:var(--success); }
+
+        @media(max-width:640px){ .method-grid{grid-template-columns:1fr 1fr;} }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <i data-lucide="zap"></i> NeoBank
+            </div>
+            <ul class="nav-links">
+                <li><a href="dashboard.html"><i data-lucide="layout-dashboard"></i> Dashboard</a></li>
+                <li><a href="accounts.html"><i data-lucide="wallet"></i> Accounts</a></li>
+                <li><a href="cards.html"><i data-lucide="credit-card"></i> Cards</a></li>
+                <li><a href="payments.html"><i data-lucide="send"></i> Payments</a></li>
+                <li><a href="credit.html" class="active"><i data-lucide="arrow-down-circle"></i> Credit Money</a></li>
+                <li><a href="debit.html"><i data-lucide="arrow-up-circle"></i> Debit Money</a></li>
+                <li><a href="profile.html"><i data-lucide="user"></i> Profile</a></li>
+                <li style="margin-top:2rem;"><a href="#" onclick="logout()"><i data-lucide="log-out"></i> Logout</a></li>
+            </ul>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <header class="top-header">
+                <button class="menu-toggle" id="menu-toggle"><i data-lucide="menu"></i></button>
+                <h1 class="page-title fade-in">Add Money</h1>
+                <div class="user-quick-profile fade-in">
+                    <span id="header-welcome">Hello, User</span>
+                    <div class="avatar" id="header-avatar">U</div>
+                </div>
+            </header>
+
+            <div class="credit-wrap">
+                <!-- Balance Bar -->
+                <div class="balance-bar fade-in">
+                    <div>
+                        <div class="bal-label">Current Balance</div>
+                        <div class="bal-amt" id="current-balance">₹ Loading...</div>
+                    </div>
+                    <div class="bal-chip">✦ After Add: <span id="after-balance">₹0.00</span></div>
+                </div>
+
+                <!-- Payment Method -->
+                <div class="fade-in">
+                    <div style="font-size:1rem; font-weight:700; margin-bottom:1rem;">Select Payment Method</div>
+                    <div class="method-grid">
+                        <div class="method-card selected" data-method="upi">
+                            <div class="method-icon">📱</div>
+                            <div class="method-name">UPI</div>
+                            <div class="method-sub">Instant transfer</div>
+                        </div>
+                        <div class="method-card" data-method="netbanking">
+                            <div class="method-icon">🏦</div>
+                            <div class="method-name">Net Banking</div>
+                            <div class="method-sub">All major banks</div>
+                        </div>
+                        <div class="method-card" data-method="card">
+                            <div class="method-icon">💳</div>
+                            <div class="method-name">Debit / Credit Card</div>
+                            <div class="method-sub">Visa, RuPay, MC</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Credit Form -->
+                <div id="credit-form-section">
+                    <div class="form-card fade-in">
+                        <h3><i data-lucide="plus-circle"></i> Enter Amount to Add</h3>
+
+                        <!-- Quick amounts -->
+                        <div id="quick-wrap">
+                            <div style="font-size:.8rem; color:var(--text-muted); margin-bottom:.5rem;">Quick Select</div>
+                            <div class="amount-chips">
+                                <span class="amount-chip" data-val="500">₹500</span>
+                                <span class="amount-chip" data-val="1000">₹1,000</span>
+                                <span class="amount-chip" data-val="2000">₹2,000</span>
+                                <span class="amount-chip" data-val="5000">₹5,000</span>
+                                <span class="amount-chip" data-val="10000">₹10,000</span>
+                            </div>
+                        </div>
+
+                        <form id="credit-form">
+                            <div class="form-group">
+                                <label>Amount (₹)</label>
+                                <div class="amount-big-wrap">
+                                    <span class="amount-prefix">₹</span>
+                                    <input type="number" id="credit-amount" class="form-control amount-big" placeholder="0.00" min="1" step="0.01" required>
+                                </div>
+                            </div>
+                            <div class="form-group" id="upi-field">
+                                <label>UPI ID / VPA</label>
+                                <input type="text" class="form-control" id="credit-upi" placeholder="yourname@upi" required>
+                            </div>
+                            <div class="form-group" id="bank-field" style="display:none;">
+                                <label>Bank Name</label>
+                                <select class="form-control" id="credit-bank" style="appearance:none;">
+                                    <option value="" disabled selected>Select your bank</option>
+                                    <option>SBI</option><option>HDFC</option><option>ICICI</option>
+                                    <option>Axis</option><option>Kotak</option><option>Yes Bank</option>
+                                </select>
+                            </div>
+                            <div class="form-group" id="card-field" style="display:none;">
+                                <label>Card Number</label>
+                                <input type="text" class="form-control" id="credit-card" placeholder="•••• •••• •••• ••••" maxlength="19">
+                            </div>
+                            <div class="form-group">
+                                <label>Remark (Optional)</label>
+                                <input type="text" class="form-control" id="credit-remark" placeholder="e.g. Salary, Gift, Savings...">
+                            </div>
+                            <button type="submit" class="btn btn-primary" style="width:100%; margin-top:.5rem; padding:1rem; font-size:1rem;">
+                                <i data-lucide="arrow-down-circle"></i> Add Money to Account
+                            </button>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Processing -->
+                <div id="processing-screen" style="display:none; text-align:center; padding:3rem 0;">
+                    <h3 style="margin-bottom:.5rem;">Processing...</h3>
+                    <p class="text-muted">Adding money to your account</p>
+                    <div class="spinner"></div>
+                </div>
+
+                <!-- Status -->
+                <div class="glass status-screen" id="status-screen">
+                    <div class="status-icon-wrap success" id="status-icon-wrap">
+                        <i data-lucide="check-circle" style="width:42px;height:42px;"></i>
+                    </div>
+                    <h2 id="status-title" style="margin-bottom:.5rem;">Money Added!</h2>
+                    <p id="status-desc" class="text-muted" style="margin-bottom:.5rem;"></p>
+                    <p id="status-balance" style="font-size:1.4rem; font-weight:700; color:var(--success); margin-bottom:2rem;"></p>
+                    <div style="display:flex; gap:1rem; flex-wrap:wrap; justify-content:center;">
+                        <button class="btn btn-secondary" onclick="resetForm()">Add More</button>
+                        <button class="btn btn-primary" onclick="window.location.href='dashboard.html'">
+                            <i data-lucide="layout-dashboard"></i> Go to Dashboard
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Recent Credits -->
+                <div id="recent-section" class="fade-in" style="margin-top:2rem;">
+                    <div style="font-weight:700; margin-bottom:1rem;">Recent Credits</div>
+                    <div class="recent-list" id="recent-credits">
+                        <div style="text-align:center; color:var(--text-muted); padding:1.5rem;">Loading...</div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="js/app.js"></script>
+    <script>
+        lucide.createIcons();
+        function logout() { localStorage.removeItem('neobank_token'); window.location.href = 'index.html'; }
+
+        const fmt = v => '₹' + Number(v).toLocaleString('en-IN', {minimumFractionDigits:2, maximumFractionDigits:2});
+        let currentBalance = 0;
+        let selectedMethod = 'upi';
+
+        // Method selection
+        document.querySelectorAll('.method-card').forEach(card => {
+            card.addEventListener('click', () => {
+                document.querySelectorAll('.method-card').forEach(c => c.classList.remove('selected'));
+                card.classList.add('selected');
+                selectedMethod = card.dataset.method;
+                document.getElementById('upi-field').style.display  = selectedMethod === 'upi'        ? '' : 'none';
+                document.getElementById('bank-field').style.display = selectedMethod === 'netbanking' ? '' : 'none';
+                document.getElementById('card-field').style.display = selectedMethod === 'card'       ? '' : 'none';
+                // Update required attributes
+                document.getElementById('credit-upi').required  = selectedMethod === 'upi';
+                document.getElementById('credit-bank').required = selectedMethod === 'netbanking';
+                document.getElementById('credit-card').required = selectedMethod === 'card';
+            });
+        });
+
+        // Quick chips
+        document.querySelectorAll('.amount-chip').forEach(chip => {
+            chip.addEventListener('click', () => {
+                document.querySelectorAll('.amount-chip').forEach(c => c.classList.remove('active'));
+                chip.classList.add('active');
+                const val = chip.dataset.val;
+                document.getElementById('credit-amount').value = val;
+                updateAfterBalance();
+            });
+        });
+
+        // Live "after add" preview
+        document.getElementById('credit-amount').addEventListener('input', updateAfterBalance);
+        function updateAfterBalance() {
+            const amt = parseFloat(document.getElementById('credit-amount').value) || 0;
+            document.getElementById('after-balance').innerText = fmt(currentBalance + amt);
+        }
+
+        // Form submit
+        document.getElementById('credit-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const amount = parseFloat(document.getElementById('credit-amount').value);
+            const remark = document.getElementById('credit-remark').value || 'Credit';
+
+            const token = localStorage.getItem('neobank_token');
+            if (!token) { window.location.href = 'index.html'; return; }
+
+            document.getElementById('credit-form-section').style.display = 'none';
+            document.getElementById('recent-section').style.display = 'none';
+            document.getElementById('processing-screen').style.display = 'block';
+
+            try {
+                const res = await fetch('http://localhost:8080/api/transactions/credit', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+                    body: JSON.stringify({ amount, title: remark, category: 'Credit', targetAccount: 'self' })
+                });
+
+                document.getElementById('processing-screen').style.display = 'none';
+                const statusScreen = document.getElementById('status-screen');
+                statusScreen.classList.add('active');
+
+                if (res.ok) {
+                    const newBal = currentBalance + amount;
+                    document.getElementById('status-title').innerText = 'Money Added Successfully!';
+                    document.getElementById('status-desc').innerText  = fmt(amount) + ' credited via ' + selectedMethod.toUpperCase();
+                    document.getElementById('status-balance').innerText = 'New Balance: ' + fmt(newBal);
+                    document.getElementById('status-icon-wrap').className = 'status-icon-wrap success';
+                    document.getElementById('status-icon-wrap').innerHTML = '<i data-lucide="check-circle" style="width:42px;height:42px;"></i>';
+                } else {
+                    const err = await res.json().catch(() => ({}));
+                    document.getElementById('status-title').innerText = 'Transaction Failed';
+                    document.getElementById('status-desc').innerText  = err.error || 'Something went wrong';
+                    document.getElementById('status-icon-wrap').className = 'status-icon-wrap error';
+                    document.getElementById('status-icon-wrap').innerHTML = '<i data-lucide="x-circle" style="width:42px;height:42px;"></i>';
+                }
+                lucide.createIcons();
+            } catch (err) {
+                alert('Network error: ' + err.message);
+                document.getElementById('processing-screen').style.display = 'none';
+                document.getElementById('credit-form-section').style.display = '';
+            }
+        });
+
+        function resetForm() {
+            document.getElementById('credit-form-section').style.display = '';
+            document.getElementById('recent-section').style.display = '';
+            document.getElementById('status-screen').classList.remove('active');
+            document.getElementById('credit-form').reset();
+            document.querySelectorAll('.amount-chip').forEach(c => c.classList.remove('active'));
+            updateAfterBalance();
+        }
+
+        async function loadData() {
+            const token = localStorage.getItem('neobank_token');
+            if (!token) { window.location.href = 'index.html'; return; }
+
+            try {
+                const res = await fetch('http://localhost:8080/api/user/profile', {
+                    headers: { 'Authorization': 'Bearer ' + token }
+                });
+                if (!res.ok) { localStorage.removeItem('neobank_token'); window.location.href = 'index.html'; return; }
+                const data = await res.json();
+
+                document.getElementById('header-welcome').innerText = 'Hello, ' + data.name.split(' ')[0];
+                document.getElementById('header-avatar').innerText  = data.name.charAt(0);
+                currentBalance = Number(data.balance);
+                document.getElementById('current-balance').innerText = fmt(currentBalance);
+                document.getElementById('after-balance').innerText   = fmt(currentBalance);
+
+                // Recent credits
+                const credits = (data.recentTransactions || []).filter(t => t.type === 'CREDIT');
+                const container = document.getElementById('recent-credits');
+                if (!credits.length) {
+                    container.innerHTML = '<div style="text-align:center; color:var(--text-muted); padding:1rem;">No credit transactions yet</div>';
+                } else {
+                    container.innerHTML = credits.slice(0,5).map(t => `
+                        <div class="recent-item">
+                            <div class="ri-left">
+                                <div class="ri-icon"><i data-lucide="arrow-down-left"></i></div>
+                                <div>
+                                    <div class="ri-name">${t.description || 'Credit'}</div>
+                                    <div class="ri-date">${new Date(t.createdAt).toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'})}</div>
+                                </div>
+                            </div>
+                            <div class="ri-amt">+${fmt(t.amount)}</div>
+                        </div>
+                    `).join('');
+                    lucide.createIcons();
+                }
+            } catch(err) { console.error(err); }
+        }
+
+        loadData();
+    </script>
+</body>
+</html>
